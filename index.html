@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Count Your Breathes — Guided Breathing</title>
+<meta name="description" content="Mini guided breathing exercises from 1 to 20 minutes. Follow the visual to breathe in and breathe out, and regulate your breathing." />
+<style>
+  :root {
+    --bg-1: #0f2027;
+    --bg-2: #203a43;
+    --bg-3: #2c5364;
+    --text: #eaf6f6;
+    --text-dim: rgba(234, 246, 246, 0.65);
+    --accent: #7fd8d8;
+    --circle-core: rgba(127, 216, 216, 0.9);
+    --circle-glow: rgba(127, 216, 216, 0.35);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+    background: linear-gradient(160deg, var(--bg-1) 0%, var(--bg-2) 45%, var(--bg-3) 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* Drifting ambient blobs for a calm background */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: 0.25;
+    animation: drift 26s ease-in-out infinite alternate;
+  }
+  .blob.b1 { width: 45vmax; height: 45vmax; background: #38b2ac; top: -15vmax; left: -12vmax; }
+  .blob.b2 { width: 38vmax; height: 38vmax; background: #4c6ef5; bottom: -14vmax; right: -10vmax; animation-delay: -8s; }
+  .blob.b3 { width: 28vmax; height: 28vmax; background: #9f7aea; top: 40%; left: 55%; animation-delay: -16s; }
+
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(6vmax, -4vmax) scale(1.15); }
+  }
+
+  main {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 900px;
+    padding: 2rem 1.25rem 3rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+  }
+
+  /* ---------- Home screen ---------- */
+  .screen { width: 100%; }
+  .hidden { display: none !important; }
+
+  header { text-align: center; margin-top: 3vh; }
+
+  h1 {
+    font-weight: 300;
+    font-size: clamp(1.9rem, 5vw, 3rem);
+    letter-spacing: 0.06em;
+  }
+  h1 .accent { color: var(--accent); font-weight: 500; }
+
+  .tagline {
+    margin-top: 0.9rem;
+    color: var(--text-dim);
+    font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+    font-weight: 300;
+    letter-spacing: 0.04em;
+  }
+
+  .section-label {
+    margin: 3.2rem 0 1.4rem;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.35em;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .durations {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 1rem;
+    width: 100%;
+  }
+
+  .duration-card {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(8px);
+    border-radius: 18px;
+    color: var(--text);
+    padding: 1.4rem 1rem 1.2rem;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .duration-card:hover, .duration-card:focus-visible {
+    transform: translateY(-4px);
+    background: rgba(127, 216, 216, 0.14);
+    border-color: rgba(127, 216, 216, 0.55);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    outline: none;
+  }
+  .duration-card .minutes {
+    font-size: 2rem;
+    font-weight: 300;
+    color: var(--accent);
+  }
+  .duration-card .unit {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .duration-card .vibe {
+    display: block;
+    margin-top: 0.65rem;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    font-weight: 300;
+  }
+
+  .hint {
+    margin-top: 2.6rem;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    font-weight: 300;
+    line-height: 1.7;
+  }
+
+  /* ---------- Session screen ---------- */
+  #session-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 82vh;
+  }
+
+  .session-top {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .btn-ghost {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 0.55rem 1.3rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .btn-ghost:hover, .btn-ghost:focus-visible {
+    background: rgba(127, 216, 216, 0.16);
+    border-color: rgba(127, 216, 216, 0.5);
+    outline: none;
+  }
+
+  #time-remaining {
+    font-variant-numeric: tabular-nums;
+    font-size: 1rem;
+    letter-spacing: 0.14em;
+    color: var(--text-dim);
+  }
+
+  /* Breathing visual */
+  .breath-stage {
+    position: relative;
+    width: min(72vw, 46vh, 380px);
+    aspect-ratio: 1;
+    margin: 4.5rem 0 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
+  .breath-circle {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 42%, var(--circle-core) 0%, rgba(76, 110, 245, 0.55) 62%, rgba(76, 110, 245, 0.15) 100%);
+    box-shadow: 0 0 60px var(--circle-glow), 0 0 140px rgba(76, 110, 245, 0.25);
+    transform: scale(0.55);
+    /* transition duration is set from JS per breathing phase */
+    transition: transform 4s cubic-bezier(0.45, 0, 0.55, 1);
+    will-change: transform;
+  }
+
+  .breath-label {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+  }
+  #phase-text {
+    font-size: clamp(1.3rem, 4.5vw, 1.9rem);
+    font-weight: 300;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.5s ease;
+  }
+  #phase-count {
+    margin-top: 0.6rem;
+    font-size: 1rem;
+    color: rgba(255, 255, 255, 0.85);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.1em;
+    min-height: 1.2em;
+  }
+
+  .session-controls { display: flex; gap: 1rem; }
+
+  /* ---------- Done screen ---------- */
+  #done-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 82vh;
+    text-align: center;
+  }
+  #done-screen h2 {
+    font-weight: 300;
+    font-size: clamp(1.7rem, 5vw, 2.5rem);
+    letter-spacing: 0.08em;
+  }
+  #done-screen p {
+    margin: 1.2rem 0 2.4rem;
+    color: var(--text-dim);
+    font-weight: 300;
+    line-height: 1.7;
+  }
+
+  footer {
+    position: relative;
+    z-index: 1;
+    padding: 1.2rem;
+    color: rgba(255, 255, 255, 0.35);
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .blob { animation: none; }
+    .breath-circle { transition-timing-function: linear; }
+  }
+</style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+
+  <main>
+    <!-- Home: pick a duration -->
+    <section id="home-screen" class="screen">
+      <header>
+        <h1>Count Your <span class="accent">Breathes</span></h1>
+        <p class="tagline">Slow down. Follow the circle. Let your breath find its rhythm.</p>
+      </header>
+
+      <p class="section-label">Choose a session</p>
+
+      <div class="durations" id="durations" role="list">
+        <button class="duration-card" data-minutes="1"><span class="minutes">1</span><span class="unit">minute</span><span class="vibe">Quick reset</span></button>
+        <button class="duration-card" data-minutes="2"><span class="minutes">2</span><span class="unit">minutes</span><span class="vibe">Settle in</span></button>
+        <button class="duration-card" data-minutes="3"><span class="minutes">3</span><span class="unit">minutes</span><span class="vibe">Find your calm</span></button>
+        <button class="duration-card" data-minutes="5"><span class="minutes">5</span><span class="unit">minutes</span><span class="vibe">Unwind</span></button>
+        <button class="duration-card" data-minutes="10"><span class="minutes">10</span><span class="unit">minutes</span><span class="vibe">Deep calm</span></button>
+        <button class="duration-card" data-minutes="15"><span class="minutes">15</span><span class="unit">minutes</span><span class="vibe">Let go</span></button>
+        <button class="duration-card" data-minutes="20"><span class="minutes">20</span><span class="unit">minutes</span><span class="vibe">Full stillness</span></button>
+      </div>
+
+      <p class="hint">
+        Breathe in as the circle grows, hold gently at the top,<br />
+        and breathe out as it softens back down.
+      </p>
+    </section>
+
+    <!-- Session: the breathing visual -->
+    <section id="session-screen" class="screen hidden">
+      <div class="session-top">
+        <button id="end-btn" class="btn-ghost">← End session</button>
+        <span id="time-remaining">0:00</span>
+      </div>
+
+      <div class="breath-stage">
+        <div class="ring" aria-hidden="true"></div>
+        <div class="breath-circle" id="breath-circle" aria-hidden="true"></div>
+        <div class="breath-label" role="status" aria-live="polite">
+          <div id="phase-text">Get ready…</div>
+          <div id="phase-count"></div>
+        </div>
+      </div>
+
+      <div class="session-controls">
+        <button id="pause-btn" class="btn-ghost">Pause</button>
+      </div>
+    </section>
+
+    <!-- Done -->
+    <section id="done-screen" class="screen hidden">
+      <h2>Well done 🌿</h2>
+      <p id="done-summary">You just took a moment for yourself.</p>
+      <button id="again-btn" class="btn-ghost">Breathe again</button>
+    </section>
+  </main>
+
+  <footer>breathe in · breathe out</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // Breathing pattern (seconds). A gentle coherent-breathing style rhythm.
+  var PATTERN = [
+    { name: "Breathe in",  duration: 4,   scale: 1.0 },
+    { name: "Hold",        duration: 1.5, scale: 1.0 },
+    { name: "Breathe out", duration: 6,   scale: 0.55 }
+  ];
+  var GET_READY_SECONDS = 3;
+
+  var homeScreen = document.getElementById("home-screen");
+  var sessionScreen = document.getElementById("session-screen");
+  var doneScreen = document.getElementById("done-screen");
+  var circle = document.getElementById("breath-circle");
+  var phaseText = document.getElementById("phase-text");
+  var phaseCount = document.getElementById("phase-count");
+  var timeRemaining = document.getElementById("time-remaining");
+  var doneSummary = document.getElementById("done-summary");
+  var pauseBtn = document.getElementById("pause-btn");
+
+  var state = {
+    running: false,
+    paused: false,
+    totalSeconds: 0,
+    secondsLeft: 0,
+    phaseIndex: -1,       // -1 means the "get ready" lead-in
+    phaseSecondsLeft: 0,
+    tickHandle: null,
+    breathsCompleted: 0
+  };
+
+  function show(screen) {
+    [homeScreen, sessionScreen, doneScreen].forEach(function (s) {
+      s.classList.toggle("hidden", s !== screen);
+    });
+  }
+
+  function formatTime(totalSeconds) {
+    var m = Math.floor(totalSeconds / 60);
+    var s = Math.round(totalSeconds % 60);
+    if (s === 60) { m += 1; s = 0; }
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function setCircle(scale, seconds) {
+    circle.style.transitionDuration = seconds + "s";
+    circle.style.transform = "scale(" + scale + ")";
+  }
+
+  function enterPhase(index) {
+    state.phaseIndex = index;
+    if (index === -1) {
+      state.phaseSecondsLeft = GET_READY_SECONDS;
+      phaseText.textContent = "Get ready…";
+      setCircle(0.55, 0.8);
+      return;
+    }
+    var phase = PATTERN[index];
+    state.phaseSecondsLeft = phase.duration;
+    phaseText.textContent = phase.name;
+    setCircle(phase.scale, phase.duration);
+    if (index === PATTERN.length - 1) state.breathsCompleted += 1;
+  }
+
+  function updateCountdownLabels() {
+    timeRemaining.textContent = formatTime(Math.max(0, state.secondsLeft));
+    phaseCount.textContent = Math.ceil(state.phaseSecondsLeft);
+  }
+
+  var TICK_MS = 100;
+  function tick() {
+    if (!state.running || state.paused) return;
+
+    var step = TICK_MS / 1000;
+    state.phaseSecondsLeft -= step;
+
+    // The overall clock only runs after the lead-in.
+    if (state.phaseIndex >= 0) {
+      state.secondsLeft -= step;
+      if (state.secondsLeft <= 0) {
+        finishSession();
+        return;
+      }
+    }
+
+    if (state.phaseSecondsLeft <= 0) {
+      var next = state.phaseIndex === -1 ? 0 : (state.phaseIndex + 1) % PATTERN.length;
+      enterPhase(next);
+    }
+
+    updateCountdownLabels();
+  }
+
+  function startSession(minutes) {
+    state.running = true;
+    state.paused = false;
+    state.totalSeconds = minutes * 60;
+    state.secondsLeft = minutes * 60;
+    state.breathsCompleted = 0;
+    pauseBtn.textContent = "Pause";
+    show(sessionScreen);
+    enterPhase(-1);
+    updateCountdownLabels();
+    if (state.tickHandle) clearInterval(state.tickHandle);
+    state.tickHandle = setInterval(tick, TICK_MS);
+  }
+
+  function stopTimer() {
+    if (state.tickHandle) {
+      clearInterval(state.tickHandle);
+      state.tickHandle = null;
+    }
+    state.running = false;
+  }
+
+  function finishSession() {
+    stopTimer();
+    var minutes = Math.round(state.totalSeconds / 60);
+    doneSummary.textContent =
+      "You breathed for " + minutes + " minute" + (minutes === 1 ? "" : "s") +
+      " and completed about " + Math.max(1, state.breathsCompleted) + " slow breath" +
+      (state.breathsCompleted === 1 ? "" : "s") + ". Carry this calm with you.";
+    show(doneScreen);
+  }
+
+  function endEarly() {
+    stopTimer();
+    show(homeScreen);
+  }
+
+  function togglePause() {
+    if (!state.running) return;
+    state.paused = !state.paused;
+    pauseBtn.textContent = state.paused ? "Resume" : "Pause";
+    if (state.paused) {
+      // Freeze the circle where it is.
+      var current = getComputedStyle(circle).transform;
+      circle.style.transitionDuration = "0s";
+      circle.style.transform = current === "none" ? "scale(0.55)" : current;
+      phaseText.textContent = "Paused";
+      phaseCount.textContent = "";
+    } else {
+      // Resume the current phase's motion for its remaining time.
+      var phase = state.phaseIndex >= 0 ? PATTERN[state.phaseIndex] : null;
+      phaseText.textContent = phase ? phase.name : "Get ready…";
+      setCircle(phase ? phase.scale : 0.55, Math.max(0.3, state.phaseSecondsLeft));
+    }
+  }
+
+  document.getElementById("durations").addEventListener("click", function (e) {
+    var card = e.target.closest(".duration-card");
+    if (!card) return;
+    startSession(parseInt(card.dataset.minutes, 10));
+  });
+
+  document.getElementById("end-btn").addEventListener("click", endEarly);
+  document.getElementById("again-btn").addEventListener("click", function () {
+    show(homeScreen);
+  });
+  pauseBtn.addEventListener("click", togglePause);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && state.running) endEarly();
+    if (e.key === " " && state.running && !sessionScreen.classList.contains("hidden")) {
+      e.preventDefault();
+      togglePause();
+    }
+  });
+})();
+</script>
+</body>
+</html>
